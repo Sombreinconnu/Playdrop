@@ -1,4 +1,5 @@
 // Playdrop — télécharge une playlist YouTube entière à la résolution choisie.
+// Auteur : Ahmed Ali Mihimed — https://github.com/Sombreinconnu/Playdrop
 // Interface SwiftUI au-dessus de yt-dlp + ffmpeg.
 import SwiftUI
 import AppKit
@@ -178,6 +179,10 @@ struct ContentView: View {
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
                 .onChange(of: d.log) { proxy.scrollTo("end") }
             }
+
+            Link("Auteur : Ahmed Ali Mihimed  ·  github.com/Sombreinconnu/Playdrop",
+                 destination: URL(string: "https://github.com/Sombreinconnu/Playdrop")!)
+                .font(.caption).foregroundStyle(.secondary)
         }
         .padding(20)
         .frame(minWidth: 620, minHeight: 480)

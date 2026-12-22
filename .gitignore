@@ -1,3 +1,8 @@
 Playdrop/Playdrop.app/
 Playdrop/Playdrop.iconset/
 .DS_Store
+windows/build/
+windows/dist/
+windows/*.spec
+windows/ffmpeg.exe
+__pycache__/

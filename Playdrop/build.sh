@@ -28,6 +28,7 @@ cat > $APP/Contents/Info.plist <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Ahmed Ali Mihimed</string>
 </dict></plist>
 PLIST
 codesign --force --deep -s - $APP

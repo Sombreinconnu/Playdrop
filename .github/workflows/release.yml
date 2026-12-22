@@ -1,0 +1,56 @@
+# Compile Playdrop pour Windows (.exe avec ffmpeg inclus) et macOS (.zip).
+# Lancement : à chaque tag "v*" (crée une Release téléchargeable), ou à la main depuis l'onglet Actions.
+name: Build
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yt-dlp pyinstaller
+      - name: ffmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip -OutFile ff.zip
+          Expand-Archive ff.zip -DestinationPath ff
+          Copy-Item (Get-ChildItem ff -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName windows/ffmpeg.exe
+      - name: PyInstaller
+        working-directory: windows
+        run: pyinstaller --onefile --windowed --name Playdrop --icon playdrop.ico --add-data "playdrop.ico;." --add-binary "ffmpeg.exe;." playdrop.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Playdrop-Windows
+          path: windows/dist/Playdrop.exe
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd Playdrop && ./build.sh && ditto -c -k --keepParent Playdrop.app ../Playdrop-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Playdrop-macOS
+          path: Playdrop-macOS.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Playdrop $GITHUB_REF_NAME" \
+            --notes "Playdrop, par Ahmed Ali Mihimed. Windows : Playdrop.exe (tout inclus). macOS : Playdrop-macOS.zip (nécessite yt-dlp et ffmpeg via Homebrew)." \
+            Playdrop-Windows/Playdrop.exe Playdrop-macOS/Playdrop-macOS.zip
