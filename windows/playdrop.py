@@ -185,7 +185,8 @@ class App:
 
         class Logger:
             def debug(self, msg):
-                if not msg.startswith("[download]"):  # pas de spam des lignes de progression
+                # pas de spam des lignes de progression, mais on dit quand une vidéo est déjà là
+                if not msg.startswith("[download]") or "has already been" in msg:
                     app.events.put(("log", msg))
             info = debug
             def warning(self, msg): app.events.put(("log", "⚠️ " + msg))
@@ -211,6 +212,8 @@ class App:
             "format_sort": ["res", "vcodec:avc", "acodec:m4a"],
             "merge_output_format": "mp4",
             "ffmpeg_location": ffmpeg,
+            # mémoire des vidéos déjà prises : une playlist qui grandit ne télécharge que les nouvelles
+            "download_archive": str(self.folder / "videos-deja-telechargees.txt"),
             "paths": {"home": str(self.folder)},
             "outtmpl": "%(playlist_title,title)s/%(playlist_index&{:03d} - |)s%(title)s.%(ext)s",
             "ignoreerrors": True,

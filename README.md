@@ -21,6 +21,8 @@ Va dans [Releases](https://github.com/Sombreinconnu/Playdrop/releases/latest) :
 
 Les vidéos arrivent dans le dossier Vidéos (Windows) ou Films (macOS), sous `Playdrop/<playlist>/`, numérotées dans l'ordre, en MP4.
 
+Ta playlist grandit ? Relance le même lien : seules les nouvelles vidéos sont téléchargées. Playdrop note celles déjà prises dans `videos-deja-telechargees.txt`, dans le dossier de destination. Pour en télécharger une à nouveau, supprime sa ligne dans ce fichier (ou le fichier entier pour repartir de zéro).
+
 ## Compiler soi-même
 
 - macOS (SwiftUI) : `cd Playdrop && ./build.sh`

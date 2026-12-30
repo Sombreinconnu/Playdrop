@@ -57,6 +57,8 @@ final class Downloader: ObservableObject {
             "-S", "res,vcodec:avc,acodec:m4a",
             "--merge-output-format", "mp4",
             "--ffmpeg-location", ffmpeg,
+            // mémoire des vidéos déjà prises : une playlist qui grandit ne télécharge que les nouvelles
+            "--download-archive", folder.appendingPathComponent("videos-deja-telechargees.txt").path,
             "-P", folder.path,
             "-o", "%(playlist_title,title)s/%(playlist_index&{:03d} - |)s%(title)s.%(ext)s",
             link,
