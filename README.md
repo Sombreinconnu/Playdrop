@@ -10,8 +10,12 @@ Playdrop télécharge toutes les vidéos d'une playlist YouTube à la résolutio
 
 Va dans [Releases](https://github.com/Sombreinconnu/Playdrop/releases/latest) :
 
-- **Windows** : `Playdrop.exe`. Tout est inclus, il suffit de double-cliquer. Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : clique sur *Informations complémentaires* puis *Exécuter quand même*.
-- **macOS** : `Playdrop-macOS.zip`. Il faut d'abord installer `brew install yt-dlp ffmpeg`. Au premier lancement : clic droit sur l'app, puis *Ouvrir*.
+- **Windows** : `Playdrop-Windows.zip`. Extrais-le, puis double-clique sur `Playdrop.exe`. Tout est inclus.
+- **macOS** : `Playdrop-macOS.zip`. Il faut d'abord installer `brew install yt-dlp ffmpeg`. Au premier lancement : *Réglages Système > Confidentialité et sécurité > Ouvrir quand même*.
+- **Android** : `Playdrop-Android.apk`, à installer à la main.
+- **iPhone** : l'app web du dossier `web`, dans le navigateur.
+
+**Toutes les étapes sont dans la [fiche d'installation](INSTALLER.md).**
 
 ## Utilisation
 
@@ -26,13 +30,19 @@ Ta playlist grandit ? Relance le même lien : seules les nouvelles vidéos sont 
 ## Compiler soi-même
 
 - macOS (SwiftUI) : `cd Playdrop && ./build.sh`
+- Web : `web/lancer.command` sur Mac, ou `docker build -t playdrop web`
 - Windows / Linux (Python) : `pip install yt-dlp`, installer ffmpeg, puis `python windows/playdrop.py`
 
-Les versions téléchargeables sont compilées automatiquement par GitHub Actions à chaque tag `v*`.
+- Paquet Windows, depuis un Mac : `windows/build-zip.sh`
+- Android : `cd android && gradle assembleRelease`
 
-## iPhone et Android
+## iPhone
 
-Il n'y a pas de version mobile : l'App Store et Google Play refusent les applications qui téléchargent des vidéos YouTube, et un iPhone ne peut pas faire tourner yt-dlp.
+Il n'y a pas d'app iPhone à installer : l'App Store refuse les applications qui téléchargent des vidéos YouTube, et un iPhone ne peut pas faire tourner yt-dlp. L'app web remplace l'app : elle tourne sur ton ordinateur ou ton serveur, et le téléphone s'y connecte.
+
+## Licences
+
+L'app Android utilise [youtubedl-android](https://github.com/yausername/youtubedl-android), sous licence GPL-3.0 : le code du dossier `android` est donc sous la même [licence](android/LICENSE). Le paquet Windows contient [ffmpeg](https://github.com/BtbN/FFmpeg-Builds) (GPL), Python et Deno, sans modification.
 
 ---
 

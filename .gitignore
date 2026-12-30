@@ -6,3 +6,11 @@ windows/dist/
 windows/*.spec
 windows/ffmpeg.exe
 __pycache__/
+web/.venv/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.keystore
+dist/

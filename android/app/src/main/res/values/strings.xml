@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Tes playlists YouTube, sur ton téléphone.</string>
+    <string name="link">Lien de la playlist ou de la vidéo</string>
+    <string name="hint">youtube.com/playlist?list=…</string>
+    <string name="paste">Coller</string>
+    <string name="resolution">Résolution max</string>
+    <string name="download">Télécharger la playlist</string>
+    <string name="stop">Arrêter</string>
+    <string name="author">Auteur : Ahmed Ali Mihimed\nhttps://github.com/Sombreinconnu/Playdrop</string>
+</resources>

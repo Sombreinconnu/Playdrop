@@ -1,9 +1,8 @@
 # Compile Playdrop pour Windows (.exe avec ffmpeg inclus) et macOS (.zip).
-# Lancement : à chaque tag "v*" (crée une Release téléchargeable), ou à la main depuis l'onglet Actions.
+# Lancement à la main, depuis l'onglet Actions. Les versions publiées sont fabriquées avec
+# Playdrop/build.sh, windows/build-zip.sh et android/ (voir README).
 name: Build
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:

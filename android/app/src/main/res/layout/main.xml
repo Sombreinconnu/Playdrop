@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="20dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <ImageView android:layout_width="52dp" android:layout_height="52dp"
+            android:src="@drawable/logo" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginStart="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Playdrop" android:textSize="24sp" android:textStyle="bold" android:textColor="?android:textColorPrimary" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/tagline" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp"
+        android:labelFor="@id/url" android:text="@string/link" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <EditText android:id="@+id/url" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:minHeight="48dp" android:inputType="textUri" android:maxLines="1" android:importantForAutofill="no"
+            android:hint="@string/hint" />
+        <Button android:id="@+id/paste" style="?attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/paste" />
+    </LinearLayout>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:labelFor="@id/resolution" android:text="@string/resolution" android:textStyle="bold" />
+    <Spinner android:id="@+id/resolution" android:layout_width="match_parent" android:layout_height="48dp" />
+
+    <Button android:id="@+id/download" style="@style/Widget.AppCompat.Button.Colored"
+        android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="8dp"
+        android:text="@string/download" />
+
+    <TextView android:id="@+id/item" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" />
+    <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginTop="8dp">
+        <TextView android:id="@+id/log" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textIsSelectable="true" android:textSize="13sp" />
+    </ScrollView>
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:autoLink="web" android:text="@string/author" android:textSize="13sp" />
+</LinearLayout>

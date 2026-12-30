@@ -2,6 +2,7 @@
 Télécharge une playlist YouTube entière à la résolution choisie, via yt-dlp + ffmpeg.
 Auteur : Ahmed Ali Mihimed
 """
+import os
 import queue
 import shutil
 import sys
@@ -234,6 +235,8 @@ class App:
 
 
 if __name__ == "__main__":
+    # ffmpeg et Deno livrés avec Playdrop sont dans ce dossier ; yt-dlp les cherche dans le PATH
+    os.environ["PATH"] = str(resource("")) + os.pathsep + os.environ.get("PATH", "")
     assert format_selector(720) == "bv*[height<=720]+ba/b[height<=720]/b"
     assert format_selector(None) == "bv*+ba/b"
     root = tk.Tk()

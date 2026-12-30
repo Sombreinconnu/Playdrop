@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playdrop</title>
+<meta name="author" content="Ahmed Ali Mihimed">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fbf7f8, #17111c);
+    --panel: light-dark(#ffffff, #221a29);
+    --ink: light-dark(#241a2b, #f4edf6);
+    --soft: light-dark(#6d6075, #ab9db4);
+    --line: light-dark(#e6dce6, #3a2f43);
+    --accent: light-dark(#a3308f, #ff8fa3);
+    --on-accent: light-dark(#ffffff, #2a1020);
+    --bad: light-dark(#b3261e, #ffb4ab);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 28px 16px 48px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  header img { width: 56px; height: 56px; }
+  h1 { font-size: 1.6rem; line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  header p { margin: 2px 0 0; color: var(--soft); }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  input, select, button { font: inherit; min-height: 46px; border-radius: 10px; }
+  input, select { width: 100%; padding: 0 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); }
+  button { padding: 0 18px; border: 0; font-weight: 600; cursor: pointer; background: var(--accent); color: var(--on-accent); }
+  button.quiet { min-height: 44px; padding: 0 12px; background: none; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  form { display: grid; grid-template-columns: 1fr 200px; gap: 16px 12px; }
+  form .link { grid-column: 1 / -1; }
+  form button { align-self: end; }
+  #message { margin: 20px 0 0; }
+  #message.bad, .state.bad { color: var(--bad); }
+  #result { margin-top: 32px; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  h2 { font-size: 1.15rem; margin: 0; overflow-wrap: anywhere; }
+  .top p { margin: 0; color: var(--soft); }
+  ol { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .title { overflow-wrap: anywhere; }
+  .state { color: var(--soft); font-size: .875rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  progress { grid-column: 1 / -1; width: 100%; height: 4px; accent-color: var(--accent); }
+  footer { margin-top: 40px; color: var(--soft); font-size: .875rem; }
+  footer a { color: inherit; }
+  [hidden] { display: none !important; }
+  @media (max-width: 480px) { form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/icon.png" alt="">
+    <div>
+      <h1>Playdrop</h1>
+      <p>Tes playlists YouTube, vidéo par vidéo.</p>
+    </div>
+  </header>
+
+  <form id="form">
+    <div class="link">
+      <label for="url">Lien de la playlist ou de la vidéo</label>
+      <input id="url" type="url" inputmode="url" required autocomplete="off" placeholder="https://www.youtube.com/playlist?list=…">
+    </div>
+    <div>
+      <label for="height">Résolution max</label>
+      <select id="height">
+        <option value="">Meilleure disponible</option>
+        <option value="2160">4K (2160p)</option>
+        <option value="1440">1440p</option>
+        <option value="1080" selected>1080p</option>
+        <option value="720">720p</option>
+        <option value="480">480p</option>
+        <option value="360">360p</option>
+      </select>
+    </div>
+    <button id="show">Voir les vidéos</button>
+  </form>
+
+  <p id="message" role="status"></p>
+
+  <section id="result" hidden>
+    <div class="top">
+      <div>
+        <h2 id="name"></h2>
+        <p id="count"></p>
+      </div>
+      <button id="all" type="button"></button>
+    </div>
+    <ol id="list"></ol>
+  </section>
+
+  <footer>
+    Par Ahmed Ali Mihimed · <a href="https://github.com/Sombreinconnu/Playdrop">Playdrop sur GitHub</a><br>
+    Usage personnel : respecte les conditions de YouTube et les droits des auteurs.
+  </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// mémoire des vidéos déjà enregistrées, propre à cet appareil et à ce navigateur
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem("playdrop.done")) || []); } catch {}
+let rows = [], running = false, stopping = false, search = 0;
+
+async function api(path, options) {
+  const r = await fetch(path, options);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(data.error || "Le serveur ne répond pas correctement."), { answered: true });
+  return data;
+}
+
+function say(text, bad) { $("message").textContent = text; $("message").classList.toggle("bad", !!bad); }
+
+function time(s) {
+  if (!s) return "";
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(Math.floor(s % 60)).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+function refresh() {
+  const fresh = rows.filter(r => !done.has(r.video.id)).length;
+  $("count").textContent = `${rows.length} vidéo${rows.length > 1 ? "s" : ""}, dont ${fresh} pas encore enregistrée${fresh > 1 ? "s" : ""}`;
+  $("all").textContent = running ? (stopping ? "Arrêt après cette vidéo…" : "Arrêter") : `Tout enregistrer (${fresh})`;
+  $("all").disabled = running ? stopping : !fresh;
+  $("show").disabled = running;
+  for (const r of rows) {
+    r.button.disabled = running;
+    r.button.textContent = done.has(r.video.id) ? "Réenregistrer" : "Enregistrer";
+  }
+}
+
+function addRow(video) {
+  const li = document.createElement("li"), text = document.createElement("div");
+  const title = document.createElement("div"), state = document.createElement("div");
+  const button = document.createElement("button"), bar = document.createElement("progress");
+  title.className = "title"; title.textContent = video.title;
+  state.className = "state";
+  state.textContent = [time(video.duration), done.has(video.id) && "déjà enregistrée"].filter(Boolean).join(" · ");
+  button.className = "quiet"; button.type = "button"; button.setAttribute("aria-description", video.title);
+  bar.max = 100; bar.hidden = true; bar.setAttribute("aria-label", video.title);
+  text.append(title, state); li.append(text, button, bar); $("list").append(li);
+  const row = { video, state, button, bar };
+  button.onclick = () => work([row]);
+  return row;
+}
+
+async function save(row) {
+  const show = (text, bad) => { row.state.textContent = text; row.state.classList.toggle("bad", !!bad); };
+  try {
+    show("Préparation…"); row.bar.hidden = false; row.bar.value = 0;
+    const { job } = await api("/api/jobs", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: row.video.id, height: Number($("height").value) || null }),
+    });
+    for (let misses = 0; ;) {
+      await sleep(1000);
+      let s;
+      // un téléphone coupe souvent le réseau quelques secondes : on insiste avant d'abandonner
+      try { s = await api("/api/jobs/" + job); misses = 0; }
+      catch (e) { if (e.answered || ++misses > 30) throw e; continue; }
+      if (s.status === "error") throw new Error(s.error);
+      if (s.status === "ready") break;
+      row.bar.value = s.progress;
+      show(s.status === "waiting" ? "En attente…" : `Préparation… ${s.progress} %`);
+    }
+    const a = document.createElement("a");
+    a.href = "/file/" + job; a.download = "";
+    document.body.append(a); a.click(); a.remove();
+    done.add(row.video.id);
+    try { localStorage.setItem("playdrop.done", JSON.stringify([...done])); } catch {}
+    show("Envoyée à ton navigateur");
+  } catch (e) {
+    show(e.message, true);
+  }
+  row.bar.hidden = true;
+}
+
+async function work(list) {
+  running = true; stopping = false; refresh();
+  for (const row of list) {
+    if (stopping) break;
+    await save(row); refresh();
+  }
+  running = false; refresh();
+}
+
+$("all").onclick = () => {
+  if (running) { stopping = true; refresh(); }
+  else work(rows.filter(r => !done.has(r.video.id)));
+};
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (running) return;
+  const mine = ++search;
+  say("Lecture de la playlist…"); $("result").hidden = true;
+  try {
+    const data = await api("/api/playlist?url=" + encodeURIComponent($("url").value));
+    if (mine !== search) return;
+    $("list").replaceChildren();
+    rows = data.videos.map(addRow);
+    $("name").textContent = data.title;
+    say(rows.length ? "" : "Cette playlist est vide ou privée.");
+    $("result").hidden = !rows.length;
+    refresh();
+  } catch (err) {
+    if (mine === search) say(err.message, true);
+  }
+};
+</script>
+</body>
+</html>
