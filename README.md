@@ -2,16 +2,20 @@
 
 <img src="Playdrop/logo.png" width="128" alt="Logo Playdrop">
 
-**Auteur : Ahmed Ali Mihimed**
+**Auteur : Ahmed Ali Mihimed** · [English](README.en.md)
 
-Playdrop télécharge toutes les vidéos d'une playlist YouTube à la résolution choisie (de 360p à 4K), grâce à [yt-dlp](https://github.com/yt-dlp/yt-dlp) et ffmpeg.
+Playdrop télécharge toutes les vidéos d'une playlist YouTube à la résolution choisie (de 360p à 4K), grâce à [yt-dlp](https://github.com/yt-dlp/yt-dlp) et ffmpeg. Quand la playlist grandit, il ne prend que les nouvelles vidéos.
+
+<img src="docs/mac.png" width="560" alt="Playdrop sur Mac pendant le téléchargement d'une playlist"> <img src="docs/telephone.png" width="190" alt="L'app web Playdrop au format téléphone">
+
+*Playlist de démonstration : les films libres de la Fondation Blender.*
 
 ## Télécharger
 
 Va dans [Releases](https://github.com/Sombreinconnu/Playdrop/releases/latest) :
 
 - **Windows** : `Playdrop-Windows.zip`. Extrais-le, puis double-clique sur `Playdrop.exe`. Tout est inclus.
-- **macOS** : `Playdrop-macOS.zip`. Il faut d'abord installer `brew install yt-dlp ffmpeg`. Au premier lancement : *Réglages Système > Confidentialité et sécurité > Ouvrir quand même*.
+- **macOS** : `Playdrop-macOS.zip`. Il faut d'abord installer `brew install yt-dlp ffmpeg deno`. Au premier lancement : *Réglages Système > Confidentialité et sécurité > Ouvrir quand même*.
 - **Android** : `Playdrop-Android.apk`, à installer à la main.
 - **iPhone** : l'app web du dossier `web`, dans le navigateur.
 

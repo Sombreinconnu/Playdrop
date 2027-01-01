@@ -115,16 +115,23 @@ class DownloadService : Service() {
             .addOption("--download-archive", File(filesDir, "videos-deja-telechargees.txt").path)
             .addOption("-P", folder.path)
             .addOption("-o", "%(playlist_title,title).100B/%(playlist_index&{:03d} - |)s%(title).150B.%(ext)s")
-        return try {
-            YoutubeDL.execute(request, PROCESS, true) { _, _, text ->
-                if (stopping) YoutubeDL.destroyProcessById(PROCESS)
-                line(text)
+        for (attempt in 1..3) {
+            var cut = false // YouTube a coupé au moins une vidéo pendant cet essai
+            try {
+                YoutubeDL.execute(request, PROCESS, true) { _, _, text ->
+                    if (stopping) YoutubeDL.destroyProcessById(PROCESS)
+                    if ("unable to download video data" in text) cut = true
+                    line(text)
+                }
+                return "✅ Terminé. Tes vidéos sont dans Téléchargements › Playdrop."
+            } catch (e: YoutubeDLException) {
+                if (stopping) return "⏹ Arrêté."
+                if (!cut) break
             }
-            "✅ Terminé. Tes vidéos sont dans Téléchargements › Playdrop."
-        } catch (e: YoutubeDLException) {
-            if (stopping) "⏹ Arrêté."
-            else "⚠️ Terminé, mais une ou plusieurs vidéos ont échoué (lignes ERROR ci-dessus). Relance pour réessayer."
+            if (attempt == 1) request.addOption("--sleep-interval", 5)
+            if (attempt < 3) line("↻ YouTube a coupé une ou plusieurs vidéos. Playdrop les reprend…")
         }
+        return "⚠️ Terminé, mais une ou plusieurs vidéos ont échoué (lignes ERROR ci-dessus). Relance pour réessayer."
     }
 
     private fun line(text: String) = main.post {

@@ -34,6 +34,8 @@ final class Downloader: ObservableObject {
     @Published var progress = 0.0
     @Published var log = ""
     private var process: Process?
+    private var cut = false // YouTube a coupé au moins une vidéo pendant cet essai
+    private var stopping = false
 
     func start() {
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -48,9 +50,7 @@ final class Downloader: ObservableObject {
         }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: ytdlp)
-        p.arguments = [
+        var arguments = [
             "--yes-playlist", "--ignore-errors", "--newline", "--no-overwrites",
             "-f", formatSelector(height: resolutions[resolutionIndex].height),
             // à résolution égale, préférer H.264 + AAC (lus partout, QuickTime compris)
@@ -63,31 +63,61 @@ final class Downloader: ObservableObject {
             "-o", "%(playlist_title,title)s/%(playlist_index&{:03d} - |)s%(title)s.%(ext)s",
             link,
         ]
+        // moteur JavaScript demandé par YouTube : yt-dlp ne le trouve pas seul depuis une app du Finder
+        for name in ["deno", "node"] {
+            if let path = findTool(name) { arguments += ["--js-runtimes", "\(name):\(path)"] }
+        }
+        log = "▶︎ Téléchargement vers \(folder.path)\n"
+        progress = 0; itemText = ""; stopping = false
+        launch(ytdlp, arguments, attempt: 1)
+    }
+
+    private func launch(_ ytdlp: String, _ arguments: [String], attempt: Int) {
+        cut = false
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: ytdlp)
+        p.arguments = arguments
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe
         pipe.fileHandleForReading.readabilityHandler = { [weak self] h in
             let data = h.availableData
-            guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+            guard !data.isEmpty else { // fin de la sortie : toutes les lignes ont été lues
+                h.readabilityHandler = nil
+                p.waitUntilExit()
+                Task { @MainActor in self?.finish(ytdlp, arguments, attempt, code: p.terminationStatus) }
+                return
+            }
+            guard let text = String(data: data, encoding: .utf8) else { return }
             Task { @MainActor in self?.consume(text) }
         }
-        p.terminationHandler = { [weak self] proc in
-            Task { @MainActor in
-                pipe.fileHandleForReading.readabilityHandler = nil
-                self?.running = false
-                self?.process = nil
-                let ok = proc.terminationStatus == 0
-                self?.log += ok ? "\n✅ Terminé.\n" : "\n⏹ Arrêté (code \(proc.terminationStatus)). Les vidéos indisponibles sont ignorées.\n"
-                if ok { self?.progress = 1 }
-            }
-        }
-        log = "▶︎ Téléchargement vers \(folder.path)\n"
-        progress = 0; itemText = ""
         do { try p.run(); process = p; running = true }
-        catch { log += "⚠️ Impossible de lancer yt-dlp : \(error.localizedDescription)\n" }
+        catch {
+            pipe.fileHandleForReading.readabilityHandler = nil
+            running = false
+            log += "⚠️ Impossible de lancer yt-dlp : \(error.localizedDescription)\n"
+        }
     }
 
-    func stop() { process?.interrupt() }
+    private func finish(_ ytdlp: String, _ arguments: [String], _ attempt: Int, code: Int32) {
+        process = nil
+        if cut, !stopping, attempt < 3 {
+            log += "\n↻ YouTube a coupé une ou plusieurs vidéos. Playdrop les reprend…\n"
+            launch(ytdlp, attempt == 1 ? ["--sleep-interval", "5"] + arguments : arguments, attempt: attempt + 1)
+            return
+        }
+        running = false
+        if code == 0 {
+            log += "\n✅ Terminé.\n"
+            progress = 1
+        } else if cut, !stopping {
+            log += "\n⚠️ YouTube coupe encore des vidéos. Relance le même lien plus tard : elles reprendront.\n"
+        } else {
+            log += "\n⏹ Arrêté (code \(code)). Les vidéos indisponibles sont ignorées.\n"
+        }
+    }
+
+    func stop() { stopping = true; process?.interrupt() }
 
     private func consume(_ text: String) {
         for line in text.split(whereSeparator: \.isNewline) {
@@ -102,6 +132,7 @@ final class Downloader: ObservableObject {
                 progress = v / 100
                 continue // pas de spam des lignes de progression dans le journal
             }
+            if s.contains("unable to download video data") { cut = true }
             log += s + "\n"
         }
         if log.count > 60_000 { log = String(log.suffix(40_000)) }

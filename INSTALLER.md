@@ -78,6 +78,7 @@ Avant de te lancer :
 
 ## En cas de problème
 
+- **Une vidéo s'arrête en route :** YouTube coupe parfois un téléchargement. Playdrop le reprend tout seul, jusqu'à deux fois. S'il en manque encore, relance le même lien plus tard.
 - **Un téléchargement échoue alors qu'il marchait avant :** YouTube a sans doute changé quelque chose. Sur Mac, mets yt-dlp à jour avec `brew upgrade yt-dlp`. Sur Windows, télécharge la dernière version de Playdrop. L'app Android et l'app web se mettent à jour seules.
 - **Le téléphone n'ouvre pas l'adresse :** vérifie qu'il est sur le même Wi-Fi que le Mac, et accepte les connexions si le Mac le demande.
 - **« Playlist vide ou privée » :** passe la playlist en « Non répertoriée » ou « Publique » sur YouTube.

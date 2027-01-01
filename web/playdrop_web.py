@@ -85,6 +85,17 @@ def list_videos(url):
     return {"title": info.get("title") or "Vidéo", "videos": videos}
 
 
+def with_retries(download):
+    """YouTube coupe parfois une vidéo en route : on redemande une adresse et le fichier reprend."""
+    for attempt in range(3):
+        try:
+            return download()
+        except yt_dlp.utils.DownloadError as e:
+            if attempt == 2 or "unable to download video data" not in str(e):
+                raise
+            time.sleep(5)
+
+
 def run_job(job, video, height):
     def hook(d):
         total = d.get("total_bytes") or d.get("total_bytes_estimate")
@@ -107,7 +118,7 @@ def run_job(job, video, height):
                 "noprogress": True,
                 "progress_hooks": [hook],
             }) as ydl:
-                info = ydl.extract_info(f"https://www.youtube.com/watch?v={video}")
+                info = with_retries(lambda: ydl.extract_info(f"https://www.youtube.com/watch?v={video}"))
             job["file"] = Path(info["requested_downloads"][0]["filepath"])
             job["status"] = "ready"
         except Exception as e:  # l'erreur est montrée sur la ligne de la vidéo

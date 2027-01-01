@@ -191,7 +191,9 @@ class App:
                     app.events.put(("log", msg))
             info = debug
             def warning(self, msg): app.events.put(("log", "⚠️ " + msg))
-            def error(self, msg): app.events.put(("log", "❌ " + msg))
+            def error(self, msg):
+                app.cut = app.cut or "unable to download video data" in msg
+                app.events.put(("log", "❌ " + msg))
 
         def hook(d):
             if self.stop_flag.is_set():
@@ -224,9 +226,18 @@ class App:
             "progress_hooks": [hook],
         }
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                code = ydl.download([link])
-            msg = "✅ Terminé." if code == 0 else "✅ Terminé (certaines vidéos indisponibles ont été ignorées)."
+            for attempt in range(3):
+                self.cut = False  # YouTube a coupé au moins une vidéo pendant cet essai
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    code = ydl.download([link])
+                if not self.cut or attempt == 2:
+                    break
+                self.events.put(("log", "↻ YouTube a coupé une ou plusieurs vidéos. Playdrop les reprend…"))
+                opts["sleep_interval"] = 5
+            if self.cut:
+                msg = "⚠️ YouTube coupe encore des vidéos. Relance le même lien plus tard : elles reprendront."
+            else:
+                msg = "✅ Terminé." if code == 0 else "✅ Terminé (certaines vidéos indisponibles ont été ignorées)."
         except Stopped:
             msg = "⏹ Arrêté."
         except Exception as e:  # on affiche l'erreur au lieu de planter l'interface
