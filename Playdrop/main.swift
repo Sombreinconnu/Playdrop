@@ -23,6 +23,18 @@ func formatSelector(height: Int?) -> String {
     return "bv*[height<=\(h)]+ba/b[height<=\(h)]/b"
 }
 
+/// Une ligne ERROR de yt-dlp, avec un lien à ouvrir et la raison en français quand on la connaît.
+func explain(_ error: String) -> String {
+    let text = error.replacingOccurrences(of: "ERROR: ", with: "")
+    guard let r = text.range(of: #"^\[youtube\] [\w-]{11}: "#, options: .regularExpression) else { return text }
+    let id = text[r].dropFirst("[youtube] ".count).prefix(11)
+    var reason = String(text[r.upperBound...])
+    if reason.contains("Private video") { reason = "vidéo privée" }
+    else if reason.contains("removed") || reason.contains("terminated") { reason = "vidéo supprimée de YouTube" }
+    else if reason.contains("video is not available") { reason = "YouTube refuse de la lire (souvent bloquée dans ton pays)" }
+    return "https://youtu.be/\(id) : \(reason)"
+}
+
 @MainActor
 final class Downloader: ObservableObject {
     @Published var url = ""
@@ -36,6 +48,8 @@ final class Downloader: ObservableObject {
     private var process: Process?
     private var cut = false // YouTube a coupé au moins une vidéo pendant cet essai
     private var stopping = false
+    private var total = 0 // nombre de vidéos de la playlist
+    private var errors: [String] = [] // erreurs de cet essai
 
     func start() {
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,7 +87,8 @@ final class Downloader: ObservableObject {
     }
 
     private func launch(_ ytdlp: String, _ arguments: [String], attempt: Int) {
-        cut = false
+        cut = false; total = 0; errors = []
+        nonisolated(unsafe) var rest = Data() // fin de ligne pas encore reçue (un seul fil la lit)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: ytdlp)
         p.arguments = arguments
@@ -88,7 +103,10 @@ final class Downloader: ObservableObject {
                 Task { @MainActor in self?.finish(ytdlp, arguments, attempt, code: p.terminationStatus) }
                 return
             }
-            guard let text = String(data: data, encoding: .utf8) else { return }
+            rest.append(data)
+            guard let end = rest.lastIndex(of: 10) else { return }
+            let text = String(decoding: rest[...end], as: UTF8.self)
+            rest = Data(rest[(end + 1)...])
             Task { @MainActor in self?.consume(text) }
         }
         do { try p.run(); process = p; running = true }
@@ -107,13 +125,21 @@ final class Downloader: ObservableObject {
             return
         }
         running = false
-        if code == 0 {
+        if !stopping, total > 0 { // sinon le compteur reste figé sur la dernière vidéo non sautée
+            itemText = "\(max(0, total - errors.count)) vidéos prêtes sur \(total)"
+        }
+        if stopping {
+            log += "\n⏹ Arrêté.\n"
+        } else if code == 0 {
             log += "\n✅ Terminé.\n"
             progress = 1
-        } else if cut, !stopping {
+        } else if cut {
             log += "\n⚠️ YouTube coupe encore des vidéos. Relance le même lien plus tard : elles reprendront.\n"
+        } else if total > 0 {
+            progress = 1
+            log += "\n✅ Terminé, sauf \(errors.count) vidéo(s) :\n" + errors.map { "  • \(explain($0))\n" }.joined()
         } else {
-            log += "\n⏹ Arrêté (code \(code)). Les vidéos indisponibles sont ignorées.\n"
+            log += "\n⚠️ Échec : lis la ligne ERROR ci-dessus.\n"
         }
     }
 
@@ -132,6 +158,10 @@ final class Downloader: ObservableObject {
                 progress = v / 100
                 continue // pas de spam des lignes de progression dans le journal
             }
+            if let r = s.range(of: #"Downloading \d+ items of \d+"#, options: .regularExpression) {
+                total = Int(s[r].split(separator: " ")[1]) ?? 0
+            }
+            if s.hasPrefix("ERROR:") { errors.append(s) }
             if s.contains("unable to download video data") { cut = true }
             log += s + "\n"
         }
